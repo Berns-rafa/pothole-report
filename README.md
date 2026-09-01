@@ -1,6 +1,6 @@
 # Falaa Buraco!! — trabalho da faculdade
 
-Aplicativo em React Native + Expo Router para reportar e acompanhar buracos na cidade.
+Aplicativo desenvolvido durante as aulas do professor Marcelo
 
 ## O que foi implementado
 - Novas telas com Expo Router: início, login, mapa, novo reporte, detalhe, perfil e painel da prefeitura.
