@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /ocorrencias/{idOcorrencia} {
+      // A atividade permite a leitura pública dos reportes.
+      allow read: if true;
+
+      // Só um usuário autenticado pode criar reporte em seu próprio UID.
+      allow create: if request.auth != null
+        && request.resource.data.idNotificante == request.auth.uid;
+
+      // Alterações de status pela prefeitura não fazem parte destes dois desafios.
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import GoogleLogo from '@/components/google_logo';
+import { Ionicons } from '@expo/vector-icons';
 import UserStatus from '@/components/UserStatus';
 import { Link } from 'expo-router';
 import React from 'react';
@@ -25,22 +25,10 @@ export default function HomeScreen() {
         <Text style={styles.subtitulo}>Reporte, acompanhe e confirme a correção de buracos na sua cidade.</Text>
 
         {/* Exemplo pedido pelo professor: Link + params entre telas */}
-        <Link
-          href={{
-            pathname: '/mapa',
-            params: {
-              logado: 'true',
-              nome: 'Rafael',
-              email: 'rafael@faculdade.com',
-              origem: 'index',
-              mensagem: 'Login realizado com sucesso',
-            },
-          }}
-          asChild
-        >
+        <Link href={{ pathname: '/login', params: { origem: 'inicio' } }} asChild>
           <TouchableOpacity activeOpacity={0.8} style={styles.botao}>
-            <View style={styles.googleIconCircle}><GoogleLogo size={20} /></View>
-            <Text style={styles.textoBotao}>Entrar com Google</Text>
+            <View style={styles.googleIconCircle}><Ionicons name="logo-google" size={18} color="#4285F4" /></View>
+            <Text style={styles.textoBotao}>Entrar com Google para enviar reportes</Text>
           </TouchableOpacity>
         </Link>
 

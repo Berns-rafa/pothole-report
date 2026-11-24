@@ -1,5 +1,6 @@
+import { useAuth } from '@/hooks/use-auth';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 const items = [
@@ -9,16 +10,16 @@ const items = [
 ];
 
 export default function BottomNav({ active }: { active: 'Mapa' | 'Novo' | 'Perfil' }) {
-  const { logado, nome, email } = useLocalSearchParams<{ logado?: string; nome?: string; email?: string }>();
+  const { user } = useAuth();
 
   function navegar(path: '/mapa' | '/criacao_reporte' | '/perfil') {
-    // Repassa os parâmetros de login para a próxima tela.
     router.push({
       pathname: path,
       params: {
-        logado: logado ?? 'false',
-        nome: nome ?? 'Visitante',
-        email: email ?? '',
+        logado: user ? 'true' : 'false',
+        nome: user?.displayName ?? 'Visitante',
+        email: user?.email ?? '',
+        uid: user?.uid ?? '',
         origem: 'menu-inferior',
       },
     });
@@ -26,7 +27,7 @@ export default function BottomNav({ active }: { active: 'Mapa' | 'Novo' | 'Perfi
 
   return (
     <View style={styles.bar}>
-      {items.map(item => (
+      {items.map((item) => (
         <TouchableOpacity key={item.label} style={styles.item} onPress={() => navegar(item.path)}>
           <Ionicons name={item.icon} size={22} color={active === item.label ? '#108245' : '#8a93a1'} />
           <Text style={[styles.label, active === item.label && styles.active]}>{item.label}</Text>

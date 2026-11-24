@@ -12,6 +12,7 @@ export default function RootLayout() {
         <Stack.Screen name="criacao_reporte" />
         <Stack.Screen name="detalhe" />
         <Stack.Screen name="perfil" />
+        <Stack.Screen name="lista-de-reportes" />
         <Stack.Screen name="prefeitura" />
       </Stack>
       <StatusBar style="dark" />

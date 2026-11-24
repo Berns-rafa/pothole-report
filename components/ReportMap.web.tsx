@@ -10,18 +10,23 @@ type Props = {
   onOpenReport: (report: Report) => void;
 };
 
-function pinPosition(index: number) {
-  const positions = [
-    { top: '19%', left: '23%' },
-    { top: '43%', left: '58%' },
-    { top: '67%', left: '34%' },
-    { top: '30%', left: '78%' },
-    { top: '72%', left: '73%' },
-  ] as const;
-  return positions[index % positions.length];
+/** Converte coordenadas geográficas em posições percentuais dentro do mapa demonstrativo web. */
+function projetarCoordenadas(report: Report, region: MapRegion) {
+  const largura = Math.max(region.longitudeDelta, 0.0001);
+  const altura = Math.max(region.latitudeDelta, 0.0001);
+  const esquerda = ((report.longitude - (region.longitude - largura / 2)) / largura) * 100;
+  const topo = (((region.latitude + altura / 2) - report.latitude) / altura) * 100;
+
+  // Mantém apenas os reportes que estão dentro da região atualmente exibida.
+  if (esquerda < 0 || esquerda > 100 || topo < 0 || topo > 100) return null;
+  return { left: `${esquerda}%` as `${number}%`, top: `${topo}%` as `${number}%` };
 }
 
-export default function ReportMapWeb({ reports, onOpenReport }: Props) {
+export default function ReportMapWeb({ region, reports, onOpenReport }: Props) {
+  const reportesVisiveis = reports
+    .map((report) => ({ report, posicao: projetarCoordenadas(report, region) }))
+    .filter((item): item is { report: Report; posicao: { left: `${number}%`; top: `${number}%` } } => item.posicao !== null);
+
   return (
     <View style={styles.map}>
       <View style={[styles.road, styles.roadVertical]} />
@@ -29,19 +34,18 @@ export default function ReportMapWeb({ reports, onOpenReport }: Props) {
       <View style={[styles.road, styles.roadHorizontalTwo]} />
       <View style={styles.cityLabel}>
         <Ionicons name="location-outline" size={15} color="#108245" />
-        <Text style={styles.cityText}>Cuiabá, MT • visualização web</Text>
+        <Text style={styles.cityText}>Pinos posicionados pelas coordenadas reais</Text>
       </View>
 
-      {reports.map((report, index) => {
-        const pos = pinPosition(index);
+      {reportesVisiveis.map(({ report, posicao }) => {
         const color = report.status === 'Aberto' ? '#d03b3b' : report.status === 'Em execução' ? '#9c6209' : '#1f66c4';
         return (
           <TouchableOpacity
             key={report.id}
             accessibilityRole="button"
-            accessibilityLabel={`Abrir ocorrência ${report.id}`}
+            accessibilityLabel={`Abrir reporte ${report.titulo}`}
             onPress={() => onOpenReport(report)}
-            style={[styles.pin, { top: pos.top, left: pos.left }]}
+            style={[styles.pin, posicao]}
           >
             <Ionicons name="location" size={34} color={color} />
           </TouchableOpacity>
@@ -49,8 +53,8 @@ export default function ReportMapWeb({ reports, onOpenReport }: Props) {
       })}
 
       <View style={styles.webHint}>
-        <Text style={styles.webHintTitle}>Mapa demonstrativo no localhost</Text>
-        <Text style={styles.webHintText}>Clique nos pinos. No Android/iOS, esta área usa o mapa nativo e o GPS.</Text>
+        <Text style={styles.webHintTitle}>Visualização de mapa para navegador</Text>
+        <Text style={styles.webHintText}>Os pinos usam latitude e longitude dos documentos do Firestore. No Android/iOS, o mapa nativo mostra os pontos geográficos.</Text>
       </View>
     </View>
   );

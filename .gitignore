@@ -31,6 +31,9 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
+.env.*
+!.env.example
 .env*.local
 
 # typescript
@@ -41,3 +44,7 @@ app-example
 # generated native folders
 /ios
 /android
+
+# Arquivos de configuração nativa do Firebase/Google
+google-services.json
+GoogleService-Info.plist
