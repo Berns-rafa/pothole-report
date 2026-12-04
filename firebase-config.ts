@@ -7,6 +7,7 @@ import {
   type Auth,
 } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 import { Platform } from 'react-native';
 
 // Os valores vêm do arquivo .env. Não coloque credenciais privadas no código.
@@ -44,6 +45,13 @@ function inicializarAuth(): Auth {
 
 export const auth = inicializarAuth();
 export const bancoDeDados = getFirestore(app);
+
+export function obterArmazenamentoFirebase() {
+  if (!firebaseConfig.storageBucket) {
+    throw new Error('Firebase Storage não configurado. Preencha EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET no arquivo .env.');
+  }
+  return getStorage(app);
+}
 
 export function exigirFirebaseConfigurado() {
   if (!firebaseConfigurado) {

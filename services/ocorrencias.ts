@@ -21,32 +21,44 @@ function diasDesde(data: Date | null): number {
 }
 
 /** Busca os últimos 50 reportes do Firestore, do mais novo para o mais antigo. */
-export async function buscarOcorrencias(idNotificante?: string | null): Promise<Ocorrencia[]> {
+export async function buscarOcorrencias(
+  idNotificante?: string | null,
+  ordem: 'recentes' | 'historico' = 'recentes'
+): Promise<Ocorrencia[]> {
   exigirFirebaseConfigurado();
 
   const colecao = collection(bancoDeDados, 'ocorrencias');
   // Para "Meus reportes", o where limita a consulta ao UID; sem filtro, buscamos todos.
-  const consulta = idNotificante !== undefined && idNotificante !== null
-    ? query(colecao, where('idNotificante', '==', idNotificante), orderBy('criadoEm', 'desc'), limit(50))
-    : query(colecao, orderBy('criadoEm', 'desc'), limit(50));
+  const filtros = idNotificante !== undefined && idNotificante !== null
+    ? [where('idNotificante', '==', idNotificante)]
+    : [];
+  const consulta = ordem === 'historico'
+    ? query(colecao, ...filtros, orderBy('criadoEm', 'asc'))
+    : query(colecao, ...filtros, orderBy('criadoEm', 'desc'), limit(50));
   const resultado = await getDocs(consulta);
 
   // Cada documento do Firestore é convertido para o formato que o mapa e a lista usam.
   return resultado.docs.map((documento) => {
     const dados = documento.data();
     const criadoEm = converterData(dados.criadoEm);
-    const severidade = ['Leve', 'Moderado', 'Grave'].includes(dados.severidade)
-      ? (dados.severidade as SeveridadeReporte)
-      : 'Moderado';
-    const tipo = ['Buraco', 'Calçada', 'Iluminação', 'Outro'].includes(dados.tipo)
-      ? (dados.tipo as TipoReporte)
-      : 'Buraco';
+    const severidadeLegada: Record<string, SeveridadeReporte> = {
+      leve: 'Pequeno',
+      moderado: 'Médio',
+      grave: 'Grande',
+      pequeno: 'Pequeno',
+      'médio': 'Médio',
+      medio: 'Médio',
+      grande: 'Grande',
+    };
+    const severidade = severidadeLegada[String(dados.severidade ?? '').toLowerCase()] ?? 'Médio';
+    const tipo: TipoReporte = 'Buraco';
 
     return {
       id: documento.id,
       idNotificante: String(dados.idNotificante ?? ''),
       titulo: String(dados.titulo ?? 'Reporte sem título'),
       descricao: dados.descricao ? String(dados.descricao) : undefined,
+      imagemUrl: dados.imagemUrl ? String(dados.imagemUrl) : undefined,
       tipo,
       status: converterStatus(dados.status),
       severidade,

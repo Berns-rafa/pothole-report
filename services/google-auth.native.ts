@@ -32,6 +32,10 @@ export async function entrarComGoogle(): Promise<User | null> {
   return credencialFirebase.user;
 }
 
+export async function verificarRetornoGoogleWeb(): Promise<User | null> {
+  return null;
+}
+
 export async function sairDoGoogle(): Promise<void> {
   await GoogleSignin.signOut();
 }

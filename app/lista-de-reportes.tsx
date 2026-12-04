@@ -2,10 +2,10 @@ import AppHeader from '@/components/AppHeader';
 import BottomNav from '@/components/BottomNav';
 import { useAuth } from '@/hooks/use-auth';
 import { useOcorrencias } from '@/hooks/use-ocorrencias';
+import { corStatusReporte } from '@/services/google-maps';
 import type { Ocorrencia } from '@/types/ocorrencia';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -15,14 +15,9 @@ function formatarData(data: Date | null) {
 }
 
 export default function ListaDeReportes() {
-  const { user } = useAuth();
-  const [filtro, setFiltro] = useState<'Todos' | 'Meus'>('Todos');
-  // O filtro Meus consulta somente documentos vinculados ao UID da sessão atual.
-  const { ocorrencias, carregando, erro, recarregar } = useOcorrencias(filtro === 'Meus' ? (user?.uid ?? '') : undefined);
-
-  const lista = useMemo(() => filtro === 'Meus' && user
-    ? ocorrencias.filter((item) => item.idNotificante === user.uid)
-    : ocorrencias, [filtro, ocorrencias, user?.uid]);
+  const { user, carregandoAuth } = useAuth();
+  const { ocorrencias, carregando, erro, recarregar } = useOcorrencias(user?.uid ?? '__sem_usuario__');
+  const meusReportes = user ? ocorrencias.filter((item) => item.idNotificante === user.uid) : [];
 
   function abrirDetalhe(item: Ocorrencia) {
     router.push({
@@ -32,6 +27,7 @@ export default function ListaDeReportes() {
         titulo: item.titulo,
         endereco: item.endereco,
         descricao: item.descricao ?? '',
+        imagemUrl: item.imagemUrl ?? '',
         severidade: item.severidade,
         status: item.status,
         tipo: item.tipo,
@@ -44,7 +40,7 @@ export default function ListaDeReportes() {
   }
 
   function renderItem({ item }: { item: Ocorrencia }) {
-    const corStatus = item.status === 'Aberto' ? '#d03b3b' : item.status === 'Em execução' ? '#9c6209' : '#1f66c4';
+    const corStatus = corStatusReporte(item.status);
     return (
       <TouchableOpacity style={styles.card} onPress={() => abrirDetalhe(item)} activeOpacity={0.8}>
         <View style={[styles.bolinha, { backgroundColor: corStatus }]} />
@@ -62,27 +58,21 @@ export default function ListaDeReportes() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <AppHeader title="Reportes" back />
-      <View style={styles.filters}>
-        {(['Todos', 'Meus'] as const).map((item) => (
-          <TouchableOpacity key={item} onPress={() => setFiltro(item)} style={[styles.filter, filtro === item && styles.filterActive]}>
-            <Text style={[styles.filterText, filtro === item && styles.filterTextActive]}>{item === 'Todos' ? 'Todos os reportes' : 'Meus reportes'}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-      {filtro === 'Meus' && !user ? <Text style={styles.hint}>Entre no aplicativo para filtrar os reportes enviados por esta conta.</Text> : null}
-      {erro ? <Text style={styles.error}>{erro.includes('Firebase não configurado') ? 'Configure o Firebase no arquivo .env para listar os reportes.' : 'Falha ao consultar o Firestore. Confira a conexão, as regras e o índice da consulta.'}</Text> : null}
+      <AppHeader title="Meus reportes" back />
+      {erro ? <Text style={styles.error}>Não foi possível carregar as ocorrências. Verifique sua conexão e tente novamente.</Text> : null}
       <FlatList
-        contentContainerStyle={lista.length === 0 ? styles.listaVazia : styles.lista}
-        data={lista}
+        contentContainerStyle={meusReportes.length === 0 ? styles.listaVazia : styles.lista}
+        data={meusReportes}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         // O RefreshControl chama novamente a consulta ao puxar a lista para baixo.
         refreshControl={<RefreshControl refreshing={carregando} onRefresh={recarregar} tintColor="#108245" colors={['#108245']} />}
         ListEmptyComponent={
-          carregando
+          carregando || carregandoAuth
             ? <ActivityIndicator color="#108245" size="large" />
-            : <Text style={styles.vazio}>Nenhum reporte ainda.</Text>
+            : !user
+              ? <View style={styles.emptyState}><Text style={styles.vazio}>Entre para ver seus reportes.</Text><TouchableOpacity style={styles.loginButton} onPress={() => router.push({ pathname: '/login', params: { origem: 'lista-de-reportes' } })}><Text style={styles.loginButtonText}>Fazer login</Text></TouchableOpacity></View>
+              : <Text style={styles.vazio}>Você ainda não enviou reportes.</Text>
         }
       />
       <BottomNav active="Perfil" />
@@ -92,12 +82,6 @@ export default function ListaDeReportes() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f6f8fa' },
-  filters: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
-  filter: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: '#d7dce2' },
-  filterActive: { backgroundColor: '#e2f5ea', borderColor: '#108245' },
-  filterText: { fontSize: 12, fontWeight: '700', color: '#5b6472' },
-  filterTextActive: { color: '#108245' },
-  hint: { color: '#5b6472', fontSize: 11, marginHorizontal: 16, marginBottom: 8 },
   error: { color: '#b42318', fontSize: 11, marginHorizontal: 16, marginBottom: 8 },
   lista: { padding: 16, paddingTop: 4, gap: 10 },
   listaVazia: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
@@ -110,4 +94,7 @@ const styles = StyleSheet.create({
   meta: { fontSize: 10, color: '#8a93a1', marginTop: 2 },
   situacao: { fontSize: 11, fontWeight: '800', marginTop: 3 },
   vazio: { color: '#5b6472', textAlign: 'center' },
+  emptyState: { alignItems: 'center', gap: 14 },
+  loginButton: { backgroundColor: '#108245', borderRadius: 12, paddingHorizontal: 18, paddingVertical: 11 },
+  loginButtonText: { color: '#fff', fontWeight: '800', fontSize: 12 },
 });

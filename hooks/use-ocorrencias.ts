@@ -4,7 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 /** Carrega as ocorrências ao entrar ou voltar para a tela. */
-export function useOcorrencias(idNotificante?: string | null) {
+export function useOcorrencias(idNotificante?: string | null, ordem: 'recentes' | 'historico' = 'recentes') {
   const [ocorrencias, setOcorrencias] = useState<Ocorrencia[]>([]);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -13,7 +13,7 @@ export function useOcorrencias(idNotificante?: string | null) {
     setCarregando(true);
     setErro(null);
     try {
-      const lista = await buscarOcorrencias(idNotificante);
+      const lista = await buscarOcorrencias(idNotificante, ordem);
       setOcorrencias(lista);
     } catch (erroBusca) {
       console.warn('Falha ao buscar reportes no Firestore:', erroBusca);
@@ -21,7 +21,7 @@ export function useOcorrencias(idNotificante?: string | null) {
     } finally {
       setCarregando(false);
     }
-  }, [idNotificante]);
+  }, [idNotificante, ordem]);
 
   // useFocusEffect consulta novamente quando a tela recebe foco, incluindo o retorno do formulário.
   useFocusEffect(
@@ -29,7 +29,7 @@ export function useOcorrencias(idNotificante?: string | null) {
       let ativo = true;
       setCarregando(true);
       setErro(null);
-      buscarOcorrencias(idNotificante)
+      buscarOcorrencias(idNotificante, ordem)
         .then((lista) => { if (ativo) setOcorrencias(lista); })
         .catch((erroBusca: unknown) => {
           console.warn('Falha ao buscar reportes no Firestore:', erroBusca);
@@ -37,7 +37,7 @@ export function useOcorrencias(idNotificante?: string | null) {
         })
         .finally(() => { if (ativo) setCarregando(false); });
       return () => { ativo = false; };
-    }, [idNotificante])
+    }, [idNotificante, ordem])
   );
 
   return { ocorrencias, carregando, erro, recarregar };

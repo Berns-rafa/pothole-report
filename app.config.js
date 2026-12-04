@@ -11,6 +11,15 @@ module.exports = ({ config }) => {
   const iosGoogleFile = path.join(raiz, 'GoogleService-Info.plist');
   const plugins = [...(config.plugins ?? [])];
 
+  const androidMapsApiKey =
+    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID ||
+    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
+    config.android?.config?.googleMaps?.apiKey;
+  const iosMapsApiKey =
+    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS ||
+    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
+    config.ios?.config?.googleMapsApiKey;
+
   const possuiArquivoGoogle = fs.existsSync(androidGoogleFile) || fs.existsSync(iosGoogleFile);
   const pluginGoogleJaIncluido = plugins.some((plugin) => (Array.isArray(plugin) ? plugin[0] : plugin) === '@react-native-google-signin/google-signin');
   if (possuiArquivoGoogle && !pluginGoogleJaIncluido) {
@@ -23,10 +32,29 @@ module.exports = ({ config }) => {
     android: {
       ...config.android,
       ...(fs.existsSync(androidGoogleFile) ? { googleServicesFile: './google-services.json' } : {}),
+      ...(androidMapsApiKey
+        ? {
+            config: {
+              ...config.android?.config,
+              googleMaps: {
+                ...config.android?.config?.googleMaps,
+                apiKey: androidMapsApiKey,
+              },
+            },
+          }
+        : {}),
     },
     ios: {
       ...config.ios,
       ...(fs.existsSync(iosGoogleFile) ? { googleServicesFile: './GoogleService-Info.plist' } : {}),
+      ...(iosMapsApiKey
+        ? {
+            config: {
+              ...config.ios?.config,
+              googleMapsApiKey: iosMapsApiKey,
+            },
+          }
+        : {}),
     },
   };
 };

@@ -5,14 +5,15 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 const items = [
   { label: 'Mapa', icon: 'map-outline' as const, path: '/mapa' as const },
-  { label: 'Novo', icon: 'add-circle-outline' as const, path: '/criacao_reporte' as const },
+  { label: 'Ocorrência', icon: 'add-circle-outline' as const, path: '/criacao_reporte' as const },
+  { label: 'Histórico', icon: 'time-outline' as const, path: '/historico' as const },
   { label: 'Perfil', icon: 'person-outline' as const, path: '/perfil' as const },
 ];
 
-export default function BottomNav({ active }: { active: 'Mapa' | 'Novo' | 'Perfil' }) {
+export default function BottomNav({ active }: { active: 'Mapa' | 'Ocorrência' | 'Histórico' | 'Perfil' }) {
   const { user } = useAuth();
 
-  function navegar(path: '/mapa' | '/criacao_reporte' | '/perfil') {
+  function navegar(path: '/mapa' | '/criacao_reporte' | '/historico' | '/perfil') {
     router.push({
       pathname: path,
       params: {

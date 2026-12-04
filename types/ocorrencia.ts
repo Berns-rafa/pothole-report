@@ -1,13 +1,13 @@
 export type StatusReporte = 'Aberto' | 'Em execução' | 'Resolvido';
-export type SeveridadeReporte = 'Leve' | 'Moderado' | 'Grave';
-export type TipoReporte = 'Buraco' | 'Calçada' | 'Iluminação' | 'Outro';
+export type SeveridadeReporte = 'Pequeno' | 'Médio' | 'Grande';
+export type TipoReporte = 'Buraco';
 
-/** Formato usado pelas telas depois de converter o documento do Firestore. */
 export type Ocorrencia = {
   id: string;
   idNotificante: string;
   titulo: string;
   descricao?: string;
+  imagemUrl?: string;
   tipo: TipoReporte;
   status: StatusReporte;
   severidade: SeveridadeReporte;

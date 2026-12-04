@@ -14,15 +14,19 @@ export default function Perfil() {
   const { user, carregandoAuth } = useAuth();
   const { ocorrencias } = useOcorrencias();
   const estaLogado = Boolean(user);
-  const nome = user?.displayName || 'Visitante';
+  const nome = user?.displayName || user?.email?.split('@')[0] || 'Visitante';
   const meusReportes = user ? ocorrencias.filter((item) => item.idNotificante === user.uid) : [];
   const resolvidos = meusReportes.filter((item) => item.status === 'Resolvido').length;
 
   async function sairOuEntrar() {
     if (estaLogado) {
       try {
-        // Encerra a sessão do provedor Google e também a sessão do Firebase.
-        await sairDoGoogle();
+        // Encerra a sessão Google nativa (se existir) e a sessão do Firebase.
+        try {
+          await sairDoGoogle();
+        } catch {
+          // Contas criadas com e-mail e senha não possuem sessão no GoogleSignin nativo.
+        }
         await signOut(auth);
         router.replace('/');
       } catch {
@@ -37,13 +41,11 @@ export default function Perfil() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <AppHeader title="Perfil" />
       <View style={styles.body}>
-        <Text style={styles.param}>Sessão vinculada ao Firebase Authentication</Text>
         <View style={styles.userRow}>
           <View style={styles.avatar}><Text style={styles.avatarText}>{estaLogado ? nome.slice(0, 2).toUpperCase() : 'VI'}</Text></View>
           <View style={styles.userText}>
             <Text style={styles.name}>{carregandoAuth ? 'Carregando...' : nome}</Text>
-            <Text style={styles.email}>{user?.email || 'Entre com Google para enviar reportes'}</Text>
-            {user ? <Text style={styles.uid}>UID: {user.uid.slice(0, 14)}...</Text> : null}
+            <Text style={styles.email}>{user?.email || 'Entre ou crie uma conta para enviar ocorrências'}</Text>
           </View>
         </View>
         <View style={styles.stats}>
@@ -54,25 +56,13 @@ export default function Perfil() {
 
         <Text style={styles.section}>Meus reportes</Text>
         <TouchableOpacity style={styles.card} onPress={() => router.push('/lista-de-reportes')}>
-          <View style={styles.cardLeft}><Ionicons name="list-outline" size={20} color="#108245" /><Text style={styles.cardText}>Ver reportes</Text></View>
+          <View style={styles.cardLeft}><Ionicons name="list-outline" size={20} color="#108245" /><Text style={styles.cardText}>Ver minhas ocorrências</Text></View>
           <Text style={styles.arrow}>›</Text>
         </TouchableOpacity>
 
         <Text style={styles.section}>Acesso institucional</Text>
-        <TouchableOpacity
-          style={styles.card}
-          onPress={() => router.push({
-            pathname: '/prefeitura',
-            params: {
-              origem: 'perfil',
-              tipoUsuario: estaLogado ? 'autenticado' : 'visitante',
-              logado: estaLogado ? 'true' : 'false',
-              nome,
-              email: user?.email ?? '',
-            },
-          })}
-        >
-          <View style={styles.cardLeft}><Ionicons name="business-outline" size={20} color="#108245" /><Text style={styles.cardText}>Sou da prefeitura — abrir painel oficial</Text></View>
+        <TouchableOpacity style={styles.card} onPress={() => router.push('/prefeitura')}>
+          <View style={styles.cardLeft}><Ionicons name="business-outline" size={20} color="#108245" /><Text style={styles.cardText}>Prefeitura</Text></View>
           <Text style={styles.arrow}>›</Text>
         </TouchableOpacity>
 
@@ -88,14 +78,12 @@ export default function Perfil() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f6f8fa' },
   body: { flex: 1, padding: 16, gap: 14 },
-  param: { fontSize: 11, color: '#5b6472', fontStyle: 'italic' },
   userRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   userText: { flex: 1 },
   avatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#e3e8ee', alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontWeight: '800', color: '#5b6472' },
   name: { fontSize: 16, fontWeight: '800', color: '#161a20' },
   email: { fontSize: 11, color: '#5b6472', marginTop: 2 },
-  uid: { fontSize: 9, color: '#8a93a1', marginTop: 3 },
   stats: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, backgroundColor: '#fff', borderWidth: 1, borderColor: '#d7dce2', borderRadius: 14, padding: 12, alignItems: 'center' },
   num: { fontSize: 16, fontWeight: '800' },
